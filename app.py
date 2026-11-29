@@ -11,6 +11,7 @@ from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
+from queries import service_counts, waiting_list
 from datetime import timedelta, timezone
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
@@ -176,23 +177,9 @@ def join():
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status.in_(["waiting", "called"]))
-        .order_by(Ticket.created_at)
-    )
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
-    services = all_services()
-    counts = {
-        s.id: db.session.scalar(
-            db.select(func.count(Ticket.id)).where(
-                Ticket.service_id == s.id, Ticket.status.in_(["waiting", "called"])
-            )
-        )
-        for s in services
-    }
+    queue = waiting_list(service_id)
+    services = service_counts()
+    counts = {s.id: s.active_count for s in services}
     total_active = sum(counts.values())
     return render_template(
         "staff.html",
