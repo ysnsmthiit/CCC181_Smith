@@ -11,7 +11,7 @@ from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
-from queries import service_counts, waiting_list
+from queries import queue_position, service_counts, waiting_list
 from datetime import timedelta, timezone
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
@@ -69,15 +69,18 @@ def index():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    # Fetch active tickets for the live status board
+    position, in_line = queue_position(t.id)
     active_tickets = db.session.scalars(
-        db.select(Ticket).where(Ticket.status.in_(["waiting", "called"])).order_by(Ticket.created_at)
+        db.select(Ticket)
+        .where(Ticket.status.in_(["waiting", "called"]))
+        .order_by(Ticket.created_at, Ticket.id)
     ).all()
     return render_template(
         "ticket.html",
         ticket=t,
         service=t.service,
-        ahead=people_ahead(t),
+        position=position,
+        in_line=in_line,
         tickets=active_tickets,
     )
 
@@ -85,15 +88,21 @@ def ticket(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     waiting_numbers = db.session.scalars(
-        db.select(Ticket.number).where(Ticket.status == "waiting").order_by(Ticket.created_at)
+        db.select(Ticket.number)
+        .where(Ticket.status == "waiting")
+        .order_by(Ticket.created_at, Ticket.id)
     ).all()
     called_numbers = db.session.scalars(
-        db.select(Ticket.number).where(Ticket.status == "called").order_by(Ticket.called_at)
+        db.select(Ticket.number)
+        .where(Ticket.status == "called")
+        .order_by(Ticket.called_at, Ticket.id)
     ).all()
     return {
         "status": t.status,
-        "ahead": people_ahead(t),
+        "position": position,
+        "in_line": in_line,
         "waiting": waiting_numbers,
         "called": called_numbers,
     }

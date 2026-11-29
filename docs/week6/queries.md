@@ -31,3 +31,27 @@ ORDER BY t.created_at, t.id;
 - `psql` check (`SELECT count(*) FROM tickets WHERE status IN ('waiting', 'called');`): **4 rows**
 - `/staff` dashboard `Orders (4)` count: **4 rows**
 - **Result:** Exact match — the inner joins across `tickets`, `users`, and `services` neither dropped nor duplicated any ticket rows.
+
+---
+
+## 2. Queue Position Window Function (Part 3 — FR-02)
+
+### SQL Query (`queries.py` — `POSITION`)
+```sql
+WITH line AS (
+    SELECT id,
+           ROW_NUMBER() OVER (
+               PARTITION BY service_id
+               ORDER BY created_at, id
+           ) AS position,
+           COUNT(*) OVER (PARTITION BY service_id) AS in_line
+    FROM tickets
+    WHERE status = 'waiting'
+)
+SELECT position, in_line FROM line WHERE id = :ticket_id;
+```
+
+### Design & Verification Notes
+- `PARTITION BY service_id` computes independent queue lines per food category (`Meals & Combos`, `Drinks & Beverages`, `Snacks & Sides`).
+- `ORDER BY created_at, id` guarantees deterministic ordering even when two orders arrive in the same millisecond.
+- Wrapping the window functions inside the `line` CTE ensures PostgreSQL numbers all waiting orders first before filtering `WHERE id = :ticket_id`.
