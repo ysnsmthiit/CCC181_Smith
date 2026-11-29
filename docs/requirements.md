@@ -12,20 +12,22 @@
 
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
-| FR-01 | A customer can join the queue by selecting a food service category and entering their name, optional email, and order type. | Must | **Yes** | Built (Week 3) |
-| FR-02 | A customer can view their ticket number, live status, and count of orders ahead of them. | Must | **Yes** | Built (Week 3) |
-| FR-03 | A customer can cancel their order and leave the queue before being called. | Must | **Yes** | Built (Week 3) |
+| FR-01 | A customer can join the queue by selecting a food service category and entering their name, optional email, and order type. | Must | **Yes** | Built (Week 3) / This week (API) |
+| FR-02 | A customer can view their ticket number, live status, and exact queue position out of total waiting. | Must | **Yes** | Built (Week 3) / This week (SQL & API) |
+| FR-03 | A customer can cancel their order and leave the queue before being called. | Must | **Yes** | Built (Week 3) / This week (API) |
 | FR-04 | A customer can see a live two-column claim board (*Preparing* vs *Now Serving*) with their ticket highlighted. | Should | **Yes** | Built (Week 3) |
-| FR-05 | A stall operator can view active tickets grouped or filtered by food category (*Meals & Combos*, *Drinks*, *Snacks*). | Must | **Yes** | Built (Week 3) |
-| FR-06 | A stall operator can call the next waiting order, transitioning its status to `called` with a recorded timestamp. | Must | **Yes** | Built (Week 3) |
-| FR-07 | A stall operator can mark a called ticket as `served` or flag it as `no-show` with a recorded timestamp. | Must | **Yes** | Built (Week 3) |
-| FR-08 ★ | A customer can specify an `Order Type` (*Dine-in* vs *Take-out*) so kitchen staff package the food appropriately. | Must | **Yes** | Built (Week 3) |
-| FR-09 ★ | A stall operator can view live count pills showing active waiting orders per food category. | Should | **Yes** | Built (Week 3) |
-| FR-10 ★ | A customer's contact profile (name and email) is preserved in a user/customer record, linking multiple ticket orders to the same customer. | Must | **Yes** | Built (Week 4) |
+| FR-05 | A stall operator can view active tickets grouped or filtered by food category (*Meals & Combos*, *Drinks*, *Snacks*), flagging long waits. | Must | **Yes** | Built (Week 3) / This week (SQL & API) |
+| FR-06 | A stall operator can concurrency-safely call the next waiting order per food category, transitioning its status to `called` with a recorded timestamp. | Must | **Yes** | Built (Week 3) / This week (SQL & API) |
+| FR-07 | A stall operator can mark a called ticket as `served` or flag it as `no-show` with a recorded timestamp. | Must | **Yes** | Built (Week 3) / This week (API) |
+| FR-08 ★ | A customer can specify an `Order Type` (*Dine-in* vs *Take-out*) so kitchen staff package the food appropriately and track packaging turnaround. | Must | **Yes** | Built (Week 3) / This week (Reports & API) |
+| FR-09 ★ | A stall operator can view live count pills and daily breakdowns showing orders per food category. | Should | **Yes** | Built (Week 3) / This week (Reports) |
+| FR-10 ★ | A customer's contact profile (name and email) is preserved in a user/customer record, linking multiple ticket orders to the same customer. | Must | **Yes** | Built (Week 4) / This week (API) |
 | FR-11 ★ | A stall operator can re-call a ticket with an audio/visual pulse if the customer did not hear their number in noisy stall conditions. | Could | **Yes** | Later |
-| FR-12 | A stall operator can add, rename, or toggle availability of a food service category. | Could | **Yes** | Later |
+| FR-12 | A stall operator can add, rename, update prep time, or toggle availability of a food service category via web UI and REST API. | Should | **Yes** | This week |
+| FR-13 ★ | A stall operator can view operational reports covering 7-day order summaries, daily category wait averages, and Dine-in vs. Take-out turnaround times. | Should | **Yes** | This week |
+| FR-14 | A stall operator can permanently delete a mistaken or test ticket record. | Should | **Yes** | This week |
 
-*(★ marks requirements specific to the food stall domain; at least 3 required, 4 provided).*
+*(★ marks requirements specific to the food stall domain; at least 3 required, 5 provided).*
 
 ---
 
