@@ -1,0 +1,111 @@
+"""REST API v1 Blueprint for angOrderQ (/api/v1)."""
+from flask import Blueprint, current_app, request
+from sqlalchemy import func
+from werkzeug.exceptions import HTTPException
+
+from models import Service, Ticket, db
+from queries import queue_position
+
+api = Blueprint("api", __name__, url_prefix="/api/v1")
+
+STATUSES = {"waiting", "called", "served", "no-show", "cancelled"}
+
+
+def problem(status, title, errors=None):
+    """Return a uniform JSON error response: {"title": ..., "status": ..., "errors": {...}}."""
+    body = {"title": title, "status": status}
+    if errors:
+        body["errors"] = errors
+    return body, status
+
+
+@api.errorhandler(HTTPException)
+def http_error(e):
+    return problem(e.code, e.name)
+
+
+@api.app_errorhandler(404)
+@api.app_errorhandler(405)
+def routing_error(e):
+    # Catch bad URLs or HTTP methods under /api/v1 as JSON; keep HTML pages untouched.
+    if request.path.startswith(api.url_prefix):
+        return problem(e.code, e.name)
+    return e
+
+
+@api.errorhandler(Exception)
+def server_error(e):
+    db.session.rollback()
+    current_app.logger.exception(e)
+    return problem(500, "Something went wrong.")
+
+
+def service_json(s):
+    """Serialize a food category (Service) to a dictionary."""
+    return {
+        "id": s.id,
+        "name": s.name,
+        "avg_minutes": s.avg_minutes,
+        "active": s.active,
+    }
+
+
+def ticket_json(t):
+    """Serialize a Ticket with its live window-function queue position."""
+    position, in_line = queue_position(t.id)
+    return {
+        "id": t.id,
+        "number": t.number,
+        "customer": t.user.name,
+        "order_type": t.order_type,
+        "status": t.status,
+        "service_id": t.service_id,
+        "service": t.service.name,
+        "position": position,
+        "in_line": in_line,
+        "created_at": t.created_at.isoformat(),
+        "called_at": t.called_at.isoformat() if t.called_at else None,
+        "served_at": t.served_at.isoformat() if t.served_at else None,
+    }
+
+
+@api.get("/services")
+def list_services():
+    include_inactive = request.args.get("include_inactive", "").lower() == "true"
+    stmt = db.select(Service)
+    if not include_inactive:
+        stmt = stmt.filter_by(active=True)
+    stmt = stmt.order_by(Service.name)
+    return [service_json(s) for s in db.session.scalars(stmt)]
+
+
+@api.get("/tickets")
+def list_tickets():
+    status = request.args.get("status", "waiting")
+    if status not in STATUSES:
+        return problem(400, f"Unknown status '{status}'.")
+
+    limit = min(max(request.args.get("limit", 20, type=int), 1), 100)
+    offset = max(request.args.get("offset", 0, type=int), 0)
+
+    base = db.select(Ticket).filter_by(status=status)
+    service_id = request.args.get("service_id", type=int)
+    if service_id:
+        base = base.filter_by(service_id=service_id)
+
+    total = db.session.scalar(db.select(func.count()).select_from(base.subquery()))
+    items = db.session.scalars(
+        base.order_by(Ticket.created_at, Ticket.id).limit(limit).offset(offset)
+    ).all()
+
+    return {
+        "items": [ticket_json(t) for t in items],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@api.get("/tickets/<int:ticket_id>")
+def get_ticket(ticket_id):
+    return ticket_json(db.get_or_404(Ticket, ticket_id))
