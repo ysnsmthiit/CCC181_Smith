@@ -1,7 +1,17 @@
 from datetime import datetime
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func, true
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    func,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 db = SQLAlchemy()
@@ -35,9 +45,9 @@ class Service(db.Model):
     avg_minutes: Mapped[int] = mapped_column(
         Integer, default=10, server_default="10", nullable=False
     )
-    
-    active: Mapped[bool] = mapped_column(default=True, server_default=true(), nullable=False)
-    
+    active: Mapped[bool] = mapped_column(
+        default=True, server_default=true(), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -55,7 +65,7 @@ class Ticket(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     service_id: Mapped[int] = mapped_column(
         ForeignKey("services.id", ondelete="RESTRICT"), nullable=False
@@ -81,4 +91,11 @@ class Ticket(db.Model):
             "status IN ('waiting', 'called', 'served', 'no-show', 'cancelled')",
             name="ck_tickets_status",
         ),
+        Index(
+            "ix_tickets_waiting",
+            "service_id",
+            "created_at",
+            postgresql_where=text("status = 'waiting'"),
+        ),
+        Index("ix_tickets_created_at", "created_at"),
     )
