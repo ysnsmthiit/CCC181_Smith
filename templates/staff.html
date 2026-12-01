@@ -28,22 +28,38 @@
             </div>
         </div>
 
-        <!-- 2. Hero "Call Next Order" Banner -->
+        <!-- 2. Hero "Call Next Order" Banner (Concurrency-Safe per Food Category) -->
         {% set next_waiting = queue | selectattr('status', 'equalto', 'waiting') | first %}
         <div class="mb-4">
-            {% if next_waiting %}
-            <form method="post"
-                action="{{ url_for('staff_action', ticket_id=next_waiting.id, action='call', service_id=selected) }}">
-                <button type="submit"
-                    class="btn btn-warning w-100 py-3 fw-bold fs-4 shadow-sm border border-dark-subtle"
-                    aria-label="Call next waiting ticket #{{ next_waiting.number }} for {{ next_waiting.customer }}">
-                    Call next order (#{{ next_waiting.number }})
+            {% if selected %}
+                {% if next_waiting %}
+                <form method="post" action="{{ url_for('call_next') }}">
+                    <input type="hidden" name="service_id" value="{{ selected }}">
+                    <button type="submit"
+                        class="btn btn-warning w-100 py-3 fw-bold fs-4 shadow-sm border border-dark-subtle"
+                        aria-label="Call next waiting ticket #{{ next_waiting.number }} for {{ next_waiting.customer }}">
+                        Call next order (#{{ next_waiting.number }})
+                    </button>
+                </form>
+                {% else %}
+                <button type="button" class="btn btn-secondary w-100 py-3 fw-bold fs-5" disabled aria-disabled="true">
+                    Call next order (None Waiting)
                 </button>
-            </form>
+                {% endif %}
             {% else %}
-            <button type="button" class="btn btn-secondary w-100 py-3 fw-bold fs-5" disabled aria-disabled="true">
-                Call next order (None Waiting)
-            </button>
+                <div class="row g-2">
+                    {% for s in services %}
+                    <div class="col-12 col-md-4">
+                        <form method="post" action="{{ url_for('call_next') }}">
+                            <input type="hidden" name="service_id" value="{{ s.id }}">
+                            <button type="submit"
+                                class="btn btn-warning w-100 py-2 fw-bold shadow-sm border border-dark-subtle">
+                                Call next: {{ s.name }}
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
             {% endif %}
         </div>
 

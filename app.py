@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
 from queries import (
+    call_next as call_next_ticket,
     daily_summary,
     order_type_turnaround,
     queue_position,
@@ -210,6 +211,19 @@ def staff_reports():
         services=services_today(),
         turnaround=order_type_turnaround(),
     )
+
+
+@app.post("/staff/call-next")
+def call_next():
+    service_id = request.form.get("service_id", type=int)
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that food category.", "info")
+    else:
+        flash(f"Order #{t.number} ({t.user.name}) called!", "info")
+    if service_id:
+        return redirect(url_for("staff_dashboard", service_id=service_id))
+    return redirect(url_for("staff_dashboard"))
 
 
 STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
