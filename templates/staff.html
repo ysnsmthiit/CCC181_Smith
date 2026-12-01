@@ -17,9 +17,15 @@
                     Orders ({{ queue|length }}) &bull; Waiting ({{ waiting_count }}) &bull; Ready ({{ called_count }})
                 </p>
             </div>
-            <a href="{{ url_for('services_list') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm">
-                Manage Categories
-            </a>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('staff_reports') }}" class="btn btn-dark btn-sm rounded-pill px-3 shadow-sm">
+                    Reports
+                </a>
+                <a href="{{ url_for('services_list') }}"
+                    class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm">
+                    Manage Categories
+                </a>
+            </div>
         </div>
 
         <!-- 2. Hero "Call Next Order" Banner -->
@@ -79,6 +85,9 @@
                             <span class="badge badge-called fw-bold px-2 py-1 fs-6">CALLED / READY</span>
                             {% else %}
                             <span class="badge text-bg-secondary fw-bold px-2 py-1 fs-6">{{ t.status|upper }}</span>
+                            {% endif %}
+                            {% if t.waiting_long %}
+                            <span class="badge text-bg-danger fw-bold px-2 py-1 fs-6">Waiting long</span>
                             {% endif %}
                         </div>
 

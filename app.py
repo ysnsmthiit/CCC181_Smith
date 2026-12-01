@@ -11,7 +11,14 @@ from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
-from queries import queue_position, service_counts, waiting_list
+from queries import (
+    daily_summary,
+    order_type_turnaround,
+    queue_position,
+    service_counts,
+    services_today,
+    waiting_list,
+)
 from datetime import timedelta, timezone
 
 PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
@@ -32,18 +39,6 @@ def local_time(value):
     """Format a UTC timestamp in Philippine Time."""
     return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
 
-def people_ahead(t):
-    """Count tickets waiting for the same food category that joined before ticket t."""
-    stmt = (
-        db.select(func.count(Ticket.id))
-        .where(
-            Ticket.service_id == t.service_id,
-            Ticket.status == "waiting",
-            Ticket.created_at < t.created_at,
-        )
-    )
-    return db.session.scalar(stmt) or 0
-
 
 @app.cli.command("seed")
 def seed():
@@ -56,6 +51,7 @@ def seed():
     for name, minutes in starting:
         exists = db.session.scalar(db.select(Service).filter_by(name=name))
         if exists is None:
+            # pyrefly: ignore[unexpected-keyword]
             db.session.add(Service(name=name, avg_minutes=minutes))
     db.session.commit()
     print("Services are ready.")
@@ -158,6 +154,7 @@ def join():
     # Find existing customer or create new one
     user = db.session.scalar(db.select(User).filter_by(email=email))
     if user is None:
+        # pyrefly: ignore[unexpected-keyword]
         user = User(name=name, email=email, role="customer")
         db.session.add(user)
     else:
@@ -166,10 +163,15 @@ def join():
     max_num = db.session.scalar(db.select(func.max(Ticket.number)))
     next_num = (max_num + 1) if max_num else 101
     ticket = Ticket(
+        # pyrefly: ignore[unexpected-keyword]
         number=next_num,
+        # pyrefly: ignore[unexpected-keyword]
         user=user,
+        # pyrefly: ignore[unexpected-keyword]
         service=service,
+        # pyrefly: ignore[unexpected-keyword]
         order_type=order_type,
+        # pyrefly: ignore[unexpected-keyword]
         status="waiting",
     )
     db.session.add(ticket)
@@ -200,6 +202,16 @@ def staff_dashboard():
     )
 
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        turnaround=order_type_turnaround(),
+    )
+
+
 STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
@@ -211,6 +223,8 @@ def staff_action(ticket_id, action):
     if new_status == "called":
         t.called_at = func.now()
     elif new_status == "served":
+        if t.called_at is None:
+            t.called_at = func.now()
         t.served_at = func.now()
     db.session.commit()
     flash(f"Order #{t.number} ({t.user.name}) marked as {new_status.title()}.", "info")
@@ -244,6 +258,7 @@ def service_create():
     if not name or len(name) > 60 or not minutes or minutes <= 0:
         flash("Enter a category name (up to 60 chars) and prep time greater than 0.", "danger")
         return redirect(url_for("services_list"))
+    # pyrefly: ignore[unexpected-keyword]
     db.session.add(Service(name=name, avg_minutes=minutes, active=True))
     try:
         db.session.commit()
