@@ -1,0 +1,130 @@
+﻿newman
+
+angOrderQ REST API v1
+
+Root 01 GET Services - Success (200)
+  GET http://127.0.0.1:5000/api/v1/services [200 OK, 454B, 35ms]
+  Pass  status is 200
+  Pass  returns non-empty array of food categories
+
+Root 02 DELETE Services - Wrong Method Failure (405)
+  DELETE http://127.0.0.1:5000/api/v1/services [405 METHOD NOT ALLOWED, 235B, 6ms]
+  Pass  status is 405
+  Pass  returns JSON problem format
+
+Root 03 POST Services - Create Category Success (201)
+  POST http://127.0.0.1:5000/api/v1/services [201 CREATED, 287B, 16ms]
+  Pass  status is 201
+  Pass  has Location header
+  Pass  returns created category
+
+Root 04 POST Services - Validation Failure (422)
+  POST http://127.0.0.1:5000/api/v1/services [422 UNPROCESSABLE ENTITY, 377B, 3ms]
+  Pass  status is 422
+  Pass  names invalid service fields
+
+Root 05 PATCH Services - Update Prep Time Success (200)
+  PATCH http://127.0.0.1:5000/api/v1/services/7 [200 OK, 255B, 13ms]
+  Pass  status is 200
+  Pass  updates avg_minutes to 12
+
+Root 06 PATCH Services - Missing Category Failure (404)
+  PATCH http://127.0.0.1:5000/api/v1/services/999999 [404 NOT FOUND, 217B, 6ms]
+  Pass  status is 404
+  Pass  returns JSON 404 body
+
+Root 07 POST Tickets - Create Ticket A Success (201)
+  POST http://127.0.0.1:5000/api/v1/tickets [201 CREATED, 497B, 22ms]
+  Pass  status is 201
+  Pass  has Location header
+  Pass  returns waiting ticket at position 1 of 1
+
+Root 08 POST Tickets - Create Ticket B Success (201)
+  POST http://127.0.0.1:5000/api/v1/tickets [201 CREATED, 492B, 21ms]
+  Pass  status is 201
+  Pass  returns waiting ticket at position 2 of 2
+
+Root 09 POST Tickets - Validation Failure (422)
+  POST http://127.0.0.1:5000/api/v1/tickets [422 UNPROCESSABLE ENTITY, 449B, 7ms]
+  Pass  status is 422
+  Pass  names all invalid ticket fields
+
+Root 10 GET Tickets - Filtered & Paged Success (200)
+  GET http://127.0.0.1:5000/api/v1/tickets?status=waiting&service_id=7&limit=10 [200 OK, 932B, 14ms]
+  Pass  status is 200
+  Pass  returns paged envelope with 2 waiting tickets
+
+Root 11 GET Tickets - Unknown Status Failure (400)
+  GET http://127.0.0.1:5000/api/v1/tickets?status=invalid [400 BAD REQUEST, 235B, 3ms]
+  Pass  status is 400
+  Pass  returns JSON 400 error title
+
+Root 12 GET Ticket by ID - Success (200)
+  GET http://127.0.0.1:5000/api/v1/tickets/9 [200 OK, 458B, 9ms]
+  Pass  status is 200
+  Pass  returns Ticket B at position 2 of 2
+
+Root 13 GET Ticket by ID - Not Found Failure (404)
+  GET http://127.0.0.1:5000/api/v1/tickets/999999 [404 NOT FOUND, 217B, 5ms]
+  Pass  status is 404
+  Pass  returns JSON Not Found
+
+Root 14 POST Call Next - Success (200)
+  POST http://127.0.0.1:5000/api/v1/services/7/call-next [200 OK, 498B, 18ms]
+  Pass  status is 200
+  Pass  calls oldest waiting Ticket A
+
+Root 15 PATCH Ticket - Illegal State Transition Failure (409)
+  PATCH http://127.0.0.1:5000/api/v1/tickets/9 [409 CONFLICT, 240B, 7ms]
+  Pass  status is 409 Conflict
+  Pass  blocks jumping from waiting straight to served
+
+Root 16 PATCH Ticket - Mark Called Ticket Served Success (200)
+  PATCH http://127.0.0.1:5000/api/v1/tickets/8 [200 OK, 528B, 16ms]
+  Pass  status is 200
+  Pass  transitions called Ticket A to served
+
+Root 17 PATCH Ticket - Cancel Waiting Ticket B (200)
+  PATCH http://127.0.0.1:5000/api/v1/tickets/9 [200 OK, 466B, 20ms]
+  Pass  status is 200
+  Pass  cancels Ticket B
+
+Root 18 POST Call Next - Empty Queue Failure (409)
+  POST http://127.0.0.1:5000/api/v1/services/7/call-next [409 CONFLICT, 248B, 18ms]
+  Pass  status is 409 Conflict
+  Pass  reports no one waiting
+
+Root 19 DELETE Ticket - Success (204)
+  DELETE http://127.0.0.1:5000/api/v1/tickets/8 [204 NO CONTENT, 162B, 13ms]
+  Pass  status is 204 No Content
+  Pass  response body is empty
+
+Root 20 DELETE Ticket - Already Deleted Failure (404)
+  DELETE http://127.0.0.1:5000/api/v1/tickets/8 [404 NOT FOUND, 217B, 6ms]
+  Pass  status is 404 Not Found
+  Pass  returns JSON 404 body
+
+Root 21 Cleanup - Deactivate Temp Category
+  PATCH http://127.0.0.1:5000/api/v1/services/7 [200 OK, 256B, 20ms]
+  Pass  status is 200
+  Pass  deactivates temporary test category
+
+----------------------------------------------------------------
+|                         |         executed |          failed |
+--------------------------+------------------+------------------
+|              iterations |                1 |               0 |
+--------------------------+------------------+------------------
+|                requests |               21 |               0 |
+--------------------------+------------------+------------------
+|            test-scripts |               21 |               0 |
+--------------------------+------------------+------------------
+|      prerequest-scripts |                1 |               0 |
+--------------------------+------------------+------------------
+|              assertions |               44 |               0 |
+----------------------------------------------------------------
+| total run duration: 2s                                       |
+----------------------------------------------------------------
+| total data received: 4.03kB (approx)                         |
+----------------------------------------------------------------
+| average response time: 13ms [min: 3ms, max: 35ms, s.d.: 7ms] |
+----------------------------------------------------------------

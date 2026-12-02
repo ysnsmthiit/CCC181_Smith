@@ -17,9 +17,11 @@ Built for **CCC181**.
 
 ## Documentation
 - [Project Requirements](docs/requirements.md)
+- [REST API v1 Reference](docs/api.md)
 - [Week 4 Schema & ERD](docs/week4/schema.md)
 - [Week 4 Persistence Proof](docs/week4/persistence.md)
 - [Week 4 Report](docs/week4/report.md)
+- [Week 6 Report](docs/week6/report.md)
 
 ---
 
