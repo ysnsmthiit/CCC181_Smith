@@ -1,0 +1,635 @@
+{
+    "info": {
+        "name": "angOrderQ REST API v1",
+        "description": "Automated success and failure test suite for all 9 angOrderQ /api/v1 endpoints.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:5000"
+        },
+        {
+            "key": "temp_service_name",
+            "value": "Specials"
+        },
+        {
+            "key": "created_service_id",
+            "value": "1"
+        },
+        {
+            "key": "ticket_a_id",
+            "value": "1"
+        },
+        {
+            "key": "ticket_b_id",
+            "value": "2"
+        }
+    ],
+    "item": [
+        {
+            "name": "01 GET Services - Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('returns non-empty array of food categories', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body).to.be.an('array').that.is.not.empty;",
+                            "  pm.expect(body[0]).to.have.all.keys('id', 'name', 'avg_minutes', 'active');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/services"
+            }
+        },
+        {
+            "name": "02 DELETE Services - Wrong Method Failure (405)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 405', () => pm.response.to.have.status(405));",
+                            "pm.test('returns JSON problem format', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql(405);",
+                            "  pm.expect(body.title).to.be.a('string');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{base_url}}/api/v1/services"
+            }
+        },
+        {
+            "name": "03 POST Services - Create Category Success (201)",
+            "event": [
+                {
+                    "listen": "prerequest",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.collectionVariables.set('temp_service_name', 'Specials ' + Date.now());"
+                        ]
+                    }
+                },
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                            "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+                            "pm.test('returns created category', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.avg_minutes).to.eql(8);",
+                            "  pm.expect(body.active).to.eql(true);",
+                            "  pm.collectionVariables.set('created_service_id', body.id);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"{{temp_service_name}}\",\n  \"avg_minutes\": 8,\n  \"active\": true\n}"
+                },
+                "url": "{{base_url}}/api/v1/services"
+            }
+        },
+        {
+            "name": "04 POST Services - Validation Failure (422)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                            "pm.test('names invalid service fields', () => {",
+                            "  const errors = pm.response.json().errors;",
+                            "  pm.expect(errors).to.have.property('name');",
+                            "  pm.expect(errors).to.have.property('avg_minutes');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"\",\n  \"avg_minutes\": -5\n}"
+                },
+                "url": "{{base_url}}/api/v1/services"
+            }
+        },
+        {
+            "name": "05 PATCH Services - Update Prep Time Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('updates avg_minutes to 12', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.avg_minutes).to.eql(12);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"avg_minutes\": 12\n}"
+                },
+                "url": "{{base_url}}/api/v1/services/{{created_service_id}}"
+            }
+        },
+        {
+            "name": "06 PATCH Services - Missing Category Failure (404)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                            "pm.test('returns JSON 404 body', () => {",
+                            "  pm.expect(pm.response.json().status).to.eql(404);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"avg_minutes\": 10\n}"
+                },
+                "url": "{{base_url}}/api/v1/services/999999"
+            }
+        },
+        {
+            "name": "07 POST Tickets - Create Ticket A Success (201)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                            "pm.test('has Location header', () => pm.response.to.have.header('Location'));",
+                            "pm.test('returns waiting ticket at position 1 of 1', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql('waiting');",
+                            "  pm.expect(body.position).to.eql(1);",
+                            "  pm.expect(body.in_line).to.eql(1);",
+                            "  pm.collectionVariables.set('ticket_a_id', body.id);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Marco Reyes\",\n  \"email\": \"marco.api@campus.edu\",\n  \"service_id\": {{created_service_id}},\n  \"order_type\": \"Take-out\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets"
+            }
+        },
+        {
+            "name": "08 POST Tickets - Create Ticket B Success (201)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                            "pm.test('returns waiting ticket at position 2 of 2', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql('waiting');",
+                            "  pm.expect(body.position).to.eql(2);",
+                            "  pm.expect(body.in_line).to.eql(2);",
+                            "  pm.collectionVariables.set('ticket_b_id', body.id);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Ana Lim\",\n  \"email\": \"ana.api@campus.edu\",\n  \"service_id\": {{created_service_id}},\n  \"order_type\": \"Dine-in\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets"
+            }
+        },
+        {
+            "name": "09 POST Tickets - Validation Failure (422)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                            "pm.test('names all invalid ticket fields', () => {",
+                            "  const errors = pm.response.json().errors;",
+                            "  pm.expect(errors).to.have.all.keys('name', 'email', 'service_id', 'order_type');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"service_id\": 999999,\n  \"order_type\": \"Delivery\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets"
+            }
+        },
+        {
+            "name": "10 GET Tickets - Filtered & Paged Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('returns paged envelope with 2 waiting tickets', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.total).to.eql(2);",
+                            "  pm.expect(body.items).to.have.lengthOf(2);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets?status=waiting&service_id={{created_service_id}}&limit=10"
+            }
+        },
+        {
+            "name": "11 GET Tickets - Unknown Status Failure (400)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                            "pm.test('returns JSON 400 error title', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql(400);",
+                            "  pm.expect(body.title).to.include('Unknown status');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets?status=invalid"
+            }
+        },
+        {
+            "name": "12 GET Ticket by ID - Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('returns Ticket B at position 2 of 2', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('ticket_b_id')));",
+                            "  pm.expect(body.position).to.eql(2);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_b_id}}"
+            }
+        },
+        {
+            "name": "13 GET Ticket by ID - Not Found Failure (404)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 404', () => pm.response.to.have.status(404));",
+                            "pm.test('returns JSON Not Found', () => {",
+                            "  pm.expect(pm.response.json().status).to.eql(404);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets/999999"
+            }
+        },
+        {
+            "name": "14 POST Call Next - Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('calls oldest waiting Ticket A', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('ticket_a_id')));",
+                            "  pm.expect(body.status).to.eql('called');",
+                            "  pm.expect(body.called_at).to.not.be.null;",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/api/v1/services/{{created_service_id}}/call-next"
+            }
+        },
+        {
+            "name": "15 PATCH Ticket - Illegal State Transition Failure (409)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 409 Conflict', () => pm.response.to.have.status(409));",
+                            "pm.test('blocks jumping from waiting straight to served', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql(409);",
+                            "  pm.expect(body.title).to.include('Cannot go from waiting to served');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"served\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_b_id}}"
+            }
+        },
+        {
+            "name": "16 PATCH Ticket - Mark Called Ticket Served Success (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('transitions called Ticket A to served', () => {",
+                            "  const body = pm.response.json();",
+                            "  pm.expect(body.status).to.eql('served');",
+                            "  pm.expect(body.served_at).to.not.be.null;",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"served\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_a_id}}"
+            }
+        },
+        {
+            "name": "17 PATCH Ticket - Cancel Waiting Ticket B (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('cancels Ticket B', () => {",
+                            "  pm.expect(pm.response.json().status).to.eql('cancelled');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"cancelled\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_b_id}}"
+            }
+        },
+        {
+            "name": "18 POST Call Next - Empty Queue Failure (409)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 409 Conflict', () => pm.response.to.have.status(409));",
+                            "pm.test('reports no one waiting', () => {",
+                            "  pm.expect(pm.response.json().title).to.include('No one is waiting');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/api/v1/services/{{created_service_id}}/call-next"
+            }
+        },
+        {
+            "name": "19 DELETE Ticket - Success (204)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 204 No Content', () => pm.response.to.have.status(204));",
+                            "pm.test('response body is empty', () => {",
+                            "  pm.expect(pm.response.text()).to.eql('');",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_a_id}}"
+            }
+        },
+        {
+            "name": "20 DELETE Ticket - Already Deleted Failure (404)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 404 Not Found', () => pm.response.to.have.status(404));",
+                            "pm.test('returns JSON 404 body', () => {",
+                            "  pm.expect(pm.response.json().status).to.eql(404);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{base_url}}/api/v1/tickets/{{ticket_a_id}}"
+            }
+        },
+        {
+            "name": "21 Cleanup - Deactivate Temp Category",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                            "pm.test('deactivates temporary test category', () => {",
+                            "  pm.expect(pm.response.json().active).to.eql(false);",
+                            "});"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"active\": false\n}"
+                },
+                "url": "{{base_url}}/api/v1/services/{{created_service_id}}"
+            }
+        }
+    ]
+}

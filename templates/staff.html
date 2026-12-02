@@ -17,27 +17,49 @@
                     Orders ({{ queue|length }}) &bull; Waiting ({{ waiting_count }}) &bull; Ready ({{ called_count }})
                 </p>
             </div>
-            <a href="{{ url_for('services_list') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm">
-                Manage Categories
-            </a>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('staff_reports') }}" class="btn btn-dark btn-sm rounded-pill px-3 shadow-sm">
+                    Reports
+                </a>
+                <a href="{{ url_for('services_list') }}"
+                    class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm">
+                    Manage Categories
+                </a>
+            </div>
         </div>
 
-        <!-- 2. Hero "Call Next Order" Banner -->
+        <!-- 2. Hero "Call Next Order" Banner (Concurrency-Safe per Food Category) -->
         {% set next_waiting = queue | selectattr('status', 'equalto', 'waiting') | first %}
         <div class="mb-4">
-            {% if next_waiting %}
-            <form method="post"
-                action="{{ url_for('staff_action', ticket_id=next_waiting.id, action='call', service_id=selected) }}">
-                <button type="submit"
-                    class="btn btn-warning w-100 py-3 fw-bold fs-4 shadow-sm border border-dark-subtle"
-                    aria-label="Call next waiting ticket #{{ next_waiting.number }} for {{ next_waiting.user.name }}">
-                    Call next order (#{{ next_waiting.number }})
+            {% if selected %}
+                {% if next_waiting %}
+                <form method="post" action="{{ url_for('call_next') }}">
+                    <input type="hidden" name="service_id" value="{{ selected }}">
+                    <button type="submit"
+                        class="btn btn-warning w-100 py-3 fw-bold fs-4 shadow-sm border border-dark-subtle"
+                        aria-label="Call next waiting ticket #{{ next_waiting.number }} for {{ next_waiting.customer }}">
+                        Call next order (#{{ next_waiting.number }})
+                    </button>
+                </form>
+                {% else %}
+                <button type="button" class="btn btn-secondary w-100 py-3 fw-bold fs-5" disabled aria-disabled="true">
+                    Call next order (None Waiting)
                 </button>
-            </form>
+                {% endif %}
             {% else %}
-            <button type="button" class="btn btn-secondary w-100 py-3 fw-bold fs-5" disabled aria-disabled="true">
-                Call next order (None Waiting)
-            </button>
+                <div class="row g-2">
+                    {% for s in services %}
+                    <div class="col-12 col-md-4">
+                        <form method="post" action="{{ url_for('call_next') }}">
+                            <input type="hidden" name="service_id" value="{{ s.id }}">
+                            <button type="submit"
+                                class="btn btn-warning w-100 py-2 fw-bold shadow-sm border border-dark-subtle">
+                                Call next: {{ s.name }}
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
             {% endif %}
         </div>
 
@@ -80,9 +102,12 @@
                             {% else %}
                             <span class="badge text-bg-secondary fw-bold px-2 py-1 fs-6">{{ t.status|upper }}</span>
                             {% endif %}
+                            {% if t.waiting_long %}
+                            <span class="badge text-bg-danger fw-bold px-2 py-1 fs-6">Waiting long</span>
+                            {% endif %}
                         </div>
 
-                        <!-- Right: Action buttons (Soft delete No-Show + Hard delete Trash) -->
+                        <!-- Right: Action buttons (Soft delete No-Show + Hard delete) -->
                         <div class="d-flex align-items-center gap-1">
                             <!-- Soft Delete: No-Show -->
                             <form method="post"
@@ -98,19 +123,19 @@
                                 data-confirm="Permanently delete order #{{ t.number }}? This cannot be undone.">
                                 <button type="submit" class="btn btn-outline-danger btn-sm px-2"
                                     aria-label="Permanently delete ticket {{ t.number }}">
-                                    🗑 Delete
+                                    Delete
                                 </button>
                             </form>
                         </div>
                     </div>
 
                     <p class="fs-5 mb-3 text-dark">
-                        <strong>{{ t.user.name }}</strong> &bull;
+                        <strong>{{ t.customer }}</strong> &bull;
                         <span class="badge text-bg-light border text-dark">{{ t.order_type }}</span> &bull;
-                        <span class="text-dark fw-medium">{{ t.service.name }}</span>
+                        <span class="text-dark fw-medium">{{ t.category }}</span>
                         <small class="text-muted d-block d-md-inline ms-md-2">Joined {{ t.created_at|local }}</small>
-                        {% if t.user.email %}
-                        <small class="text-muted d-block d-md-inline ms-md-2">({{ t.user.email }})</small>
+                        {% if t.email %}
+                        <small class="text-muted d-block d-md-inline ms-md-2">({{ t.email }})</small>
                         {% endif %}
                     </p>
 
@@ -120,7 +145,7 @@
                             <form method="post"
                                 action="{{ url_for('staff_action', ticket_id=t.id, action='call', service_id=selected) }}">
                                 <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold py-2 shadow-sm"
-                                    aria-label="Call ticket #{{ t.number }} for {{ t.user.name }}">
+                                    aria-label="Call ticket #{{ t.number }} for {{ t.customer }}">
                                     Call
                                 </button>
                             </form>
@@ -129,7 +154,7 @@
                                 action="{{ url_for('staff_action', ticket_id=t.id, action='call', service_id=selected) }}">
                                 <button type="submit"
                                     class="btn btn-outline-primary btn-lg w-100 fw-bold py-2 shadow-sm"
-                                    aria-label="Re-call ticket #{{ t.number }} for {{ t.user.name }}">
+                                    aria-label="Re-call ticket #{{ t.number }} for {{ t.customer }}">
                                     Re-call
                                 </button>
                             </form>
@@ -139,7 +164,7 @@
                             <form method="post"
                                 action="{{ url_for('staff_action', ticket_id=t.id, action='serve', service_id=selected) }}">
                                 <button type="submit" class="btn btn-success btn-lg w-100 fw-bold py-2 shadow-sm"
-                                    aria-label="Mark ticket #{{ t.number }} for {{ t.user.name }} as served">
+                                    aria-label="Mark ticket #{{ t.number }} for {{ t.customer }} as served">
                                     ✓ Served
                                 </button>
                             </form>
