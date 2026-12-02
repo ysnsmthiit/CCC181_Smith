@@ -199,10 +199,10 @@ Documented in full in [`docs/api.md`](../api.md) and implemented in [`api.py`](.
 | `POST /api/v1/services/{id}/call-next` | Concurrency-safely call the oldest waiting ticket for a category | 200 | 404, 409 | FR-06, NFR-02 |
 
 ### Example API Success Response (`200 OK`)
-![API Success Response](screenshots/api-success.png)
+![API Success Response](screenshots/api-success.jpeg)
 
 ### Example API Error Response (`404 Not Found` Uniform Problem JSON)
-![API Error Response](screenshots/api-error.png)
+![API Error Response](screenshots/api-error.jpeg)
 
 ---
 
